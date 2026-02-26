@@ -13,6 +13,9 @@ interface EnvConfig {
   DB_PASSWORD: string;
   DB_NAME: string;
   JWT_SECRET: string;
+  MESSAGE_CENTRAL_BASE_URL: string;
+  MESSAGE_CENTRAL_CUSTOMER_ID: string;
+  MESSAGE_CENTRAL_KEY: string;
 }
 
 function getEnvVar(key: string, defaultValue?: string): string {
@@ -48,6 +51,16 @@ export const env: EnvConfig = {
   DB_PASSWORD: getEnvVar('DB_PASSWORD', ''),
   DB_NAME: getEnvVar('DB_NAME', 'postgres'),
   JWT_SECRET: getEnvVar('JWT_SECRET'),
+  MESSAGE_CENTRAL_BASE_URL:
+    process.env.NODE_ENV === 'production'
+      ? getEnvVar('MESSAGE_CENTRAL_BASE_URL')
+      : getEnvVar('MESSAGE_CENTRAL_BASE_URL', ''),
+  MESSAGE_CENTRAL_CUSTOMER_ID:
+    process.env.NODE_ENV === 'production'
+      ? getEnvVar('MESSAGE_CENTRAL_CUSTOMER_ID')
+      : getEnvVar('MESSAGE_CENTRAL_CUSTOMER_ID', ''),
+  MESSAGE_CENTRAL_KEY:
+    process.env.NODE_ENV === 'production' ? getEnvVar('MESSAGE_CENTRAL_KEY') : getEnvVar('MESSAGE_CENTRAL_KEY', ''),
 };
 
 export const isProduction = env.NODE_ENV === 'production';

@@ -1,84 +1,51 @@
 import { BadRequestError, UnauthorizedError } from '../../errors/http-errors';
 import { signToken } from '../../utils/jwt';
-import { isDevelopment } from '../../config/env';
+import * as otpService from './otp.service';
 import * as authRepository from './auth.repository';
-import { AuthResponse, OtpEntry } from './auth.types';
+import { AuthResponse } from './auth.types';
 
-class AuthService {
-  private otpStore: Map<string, OtpEntry> = new Map();
+const phoneRegex = /^\+[1-9]\d{1,14}$/;
 
-  private generateOtp(): string {
-    return Math.floor(100000 + Math.random() * 900000).toString();
-  }
-
-  private storeOtp(phone: string, otp: string): void {
-    const expiresAt = Date.now() + 5 * 60 * 1000; // 5 minutes
-    this.otpStore.set(phone, { otp, expiresAt });
-  }
-
-  private validateOtp(phone: string, otp: string): boolean {
-    const entry = this.otpStore.get(phone);
-    
-    if (!entry) {
-      return false;
-    }
-    
-    if (Date.now() > entry.expiresAt) {
-      this.otpStore.delete(phone);
-      return false;
-    }
-    
-    return entry.otp === otp;
-  }
-
-  private deleteOtp(phone: string): void {
-    this.otpStore.delete(phone);
-  }
-
-  private validatePhoneFormat(phone: string): boolean {
-    const phoneRegex = /^\+[1-9]\d{1,14}$/;
-    return phoneRegex.test(phone);
-  }
-
-  async requestOtp(phone: string): Promise<void> {
-    if (!this.validatePhoneFormat(phone)) {
-      throw new BadRequestError('Invalid phone format. Phone must be in E.164 format (e.g., +919999999999)');
-    }
-
-    const otp = this.generateOtp();
-    this.storeOtp(phone, otp);
-
-    if (isDevelopment) {
-      console.log(`[DEV] OTP for ${phone}: ${otp}`);
-    }
-  }
-
-  async verifyOtp(phone: string, otp: string): Promise<AuthResponse> {
-    if (!this.validateOtp(phone, otp)) {
-      throw new UnauthorizedError('Invalid or expired OTP');
-    }
-
-    let user = await authRepository.findUserByPhone(phone);
-    
-    if (!user) {
-      user = await authRepository.createUser(phone);
-    }
-
-    const token = signToken({
-      userId: user.id,
-      phone: user.phone,
-    });
-
-    this.deleteOtp(phone);
-
-    return {
-      token,
-      user: {
-        id: user.id,
-        phone: user.phone,
-      },
-    };
-  }
+function validatePhoneFormat(phone: string): boolean {
+  return phoneRegex.test(phone);
 }
 
-export const authService = new AuthService();
+/** Normalize to E.164 for consistent DB lookup/create (e.g. +918810501276). */
+function toE164(phone: string): string {
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length === 10) return '+91' + digits;
+  if (digits.length === 12 && digits.startsWith('91')) return '+' + digits;
+  return phone.trim() || phone;
+}
+
+async function requestOtp(phone: string): Promise<void> {
+  if (!validatePhoneFormat(phone)) {
+    throw new BadRequestError('Invalid phone format. Use E.164 (e.g. +919999999999)');
+  }
+  await otpService.sendOtp(phone);
+}
+
+async function verifyOtp(phone: string, otp: string): Promise<AuthResponse> {
+  const valid = await otpService.verifyOtp(phone, otp);
+  if (!valid) {
+    throw new UnauthorizedError('Invalid or expired OTP');
+  }
+
+  const normalizedPhone = toE164(phone);
+  let user = await authRepository.findUserByPhone(normalizedPhone);
+  if (!user) {
+    user = await authRepository.createUser(normalizedPhone);
+  }
+
+  const token = signToken({
+    userId: user.id,
+    phone: user.phone,
+  });
+
+  return {
+    token,
+    user: { id: user.id, phone: user.phone },
+  };
+}
+
+export const authService = { requestOtp, verifyOtp };
