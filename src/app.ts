@@ -3,6 +3,9 @@ import cors from 'cors';
 import { isProduction } from './config/env';
 import { HttpError } from './errors/http-errors';
 import authRoutes from './modules/auth/auth.routes';
+import profileRoutes from './modules/profile/profile.routes';
+import documentsRoutes from './modules/documents/documents.routes';
+import accountRoutes from './modules/account/account.routes';
 
 const app = express();
 
@@ -12,7 +15,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Request logging middleware (simple version for production)
-app.use((req: Request, res: Response, next: NextFunction) => {
+app.use((req: Request, _res: Response, next: NextFunction) => {
   if (!isProduction) {
     console.log(`${req.method} ${req.path}`);
   }
@@ -39,6 +42,9 @@ app.get('/', (_req: Request, res: Response) => {
 
 // API routes
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/profile', profileRoutes);
+app.use('/api/v1/documents', documentsRoutes);
+app.use('/api/v1/account', accountRoutes);
 
 // 404 handler
 app.use((_req: Request, res: Response) => {

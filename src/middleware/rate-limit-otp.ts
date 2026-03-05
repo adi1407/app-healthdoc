@@ -16,7 +16,7 @@ function getPhone(req: Request): string | null {
   return typeof phone === 'string' ? phone : null;
 }
 
-export function rateLimitOtp(req: Request, res: Response, next: NextFunction): void {
+export function rateLimitOtp(req: Request, _res: Response, next: NextFunction): void {
   const phone = getPhone(req);
   if (!phone) {
     next();

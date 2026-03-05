@@ -16,6 +16,12 @@ interface EnvConfig {
   MESSAGE_CENTRAL_BASE_URL: string;
   MESSAGE_CENTRAL_CUSTOMER_ID: string;
   MESSAGE_CENTRAL_KEY: string;
+  AWS_REGION: string;
+  AWS_ACCESS_KEY_ID: string;
+  AWS_SECRET_ACCESS_KEY: string;
+  S3_BUCKET_NAME: string;
+  S3_AVATAR_PREFIX: string;
+  S3_DOCUMENTS_PREFIX: string;
 }
 
 function getEnvVar(key: string, defaultValue?: string): string {
@@ -61,6 +67,12 @@ export const env: EnvConfig = {
       : getEnvVar('MESSAGE_CENTRAL_CUSTOMER_ID', ''),
   MESSAGE_CENTRAL_KEY:
     process.env.NODE_ENV === 'production' ? getEnvVar('MESSAGE_CENTRAL_KEY') : getEnvVar('MESSAGE_CENTRAL_KEY', ''),
+  AWS_REGION: getEnvVar('AWS_REGION', 'ap-south-1'),
+  AWS_ACCESS_KEY_ID: getEnvVar('AWS_ACCESS_KEY_ID', ''),
+  AWS_SECRET_ACCESS_KEY: getEnvVar('AWS_SECRET_ACCESS_KEY', ''),
+  S3_BUCKET_NAME: getEnvVar('S3_BUCKET_NAME', ''),
+  S3_AVATAR_PREFIX: getEnvVar('S3_AVATAR_PREFIX', 'avatars'),
+  S3_DOCUMENTS_PREFIX: getEnvVar('S3_DOCUMENTS_PREFIX', 'documents'),
 };
 
 export const isProduction = env.NODE_ENV === 'production';

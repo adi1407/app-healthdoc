@@ -1,0 +1,7 @@
+-- Add profile fields to users table
+ALTER TABLE users
+  ADD COLUMN IF NOT EXISTS name VARCHAR(100),
+  ADD COLUMN IF NOT EXISTS email VARCHAR(255),
+  ADD COLUMN IF NOT EXISTS avatar_url TEXT,
+  ADD COLUMN IF NOT EXISTS date_of_birth DATE,
+  ADD COLUMN IF NOT EXISTS gender VARCHAR(20);

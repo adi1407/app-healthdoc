@@ -1,5 +1,6 @@
 import { BadRequestError, UnauthorizedError } from '../../errors/http-errors';
 import { signToken } from '../../utils/jwt';
+import { presignAvatarUrl } from '../../services/s3.service';
 import * as otpService from './otp.service';
 import * as authRepository from './auth.repository';
 import { AuthResponse } from './auth.types';
@@ -44,7 +45,15 @@ async function verifyOtp(phone: string, otp: string): Promise<AuthResponse> {
 
   return {
     token,
-    user: { id: user.id, phone: user.phone },
+    user: {
+      id: user.id,
+      phone: user.phone,
+      name: user.name ?? undefined,
+      email: user.email ?? undefined,
+      avatarUrl: presignAvatarUrl(user.avatar_url) ?? undefined,
+      gender: user.gender ?? undefined,
+      address: user.address ?? undefined,
+    },
   };
 }
 

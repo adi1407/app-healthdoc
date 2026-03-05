@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { UnauthorizedError } from '../errors/http-errors';
 import { verifyToken } from '../utils/jwt';
 
-export function authMiddleware(req: Request, res: Response, next: NextFunction): void {
+export function authMiddleware(req: Request, _res: Response, next: NextFunction): void {
   try {
     const authHeader = req.headers.authorization;
     
