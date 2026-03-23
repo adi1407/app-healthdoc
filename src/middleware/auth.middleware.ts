@@ -15,7 +15,7 @@ export function authMiddleware(req: Request, _res: Response, next: NextFunction)
     
     req.user = {
       userId: decoded.userId,
-      phone: decoded.phone,
+      phone: decoded.phone ?? '',
     };
     
     next();

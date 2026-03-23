@@ -5,7 +5,7 @@ import path from 'path';
 import fs from 'fs';
 import { pool } from '../config/database';
 
-const MIGRATIONS_DIR = path.join(process.cwd(), 'migrations');
+const MIGRATIONS_DIR = path.join(__dirname, '..', '..', 'migrations');
 
 async function migrate(): Promise<void> {
   if (!fs.existsSync(MIGRATIONS_DIR)) {
@@ -34,7 +34,24 @@ async function migrate(): Promise<void> {
   }
 }
 
+function getErrorMessage(err: unknown): string {
+  if (err instanceof Error) {
+    const agg = err as Error & { errors?: unknown[] };
+    if (agg.errors && Array.isArray(agg.errors) && agg.errors.length > 0) {
+      const first = agg.errors[0];
+      return getErrorMessage(first);
+    }
+    return err.message || '(no message)';
+  }
+  return String(err);
+}
+
 migrate().catch((err) => {
-  console.error('Migration failed:', err.message);
+  const msg = getErrorMessage(err);
+  console.error('Migration failed:', msg);
+  if (msg.includes('ECONNREFUSED') || msg.includes('connect')) {
+    console.error('Tip: Ensure PostgreSQL is running and DB_HOST/DB_PORT in .env are correct (e.g. DB_HOST=127.0.0.1).');
+  }
+  if (err instanceof Error && err.stack) console.error(err.stack);
   process.exit(1);
 });
