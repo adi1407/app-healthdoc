@@ -7,6 +7,15 @@ export interface VerifyOtpRequest {
   otp: string;
 }
 
+export interface GoogleAuthRequest {
+  idToken: string;
+}
+
+export interface AddPhoneRequest {
+  phone: string;
+  otp: string;
+}
+
 export interface AuthResponse {
   token: string;
   user: {
@@ -22,7 +31,9 @@ export interface AuthResponse {
 
 export interface User {
   id: string;
-  phone: string;
+  phone: string | null;
+  google_id?: string | null;
+  firebase_uid?: string | null;
   name?: string | null;
   email?: string | null;
   avatar_url?: string | null;

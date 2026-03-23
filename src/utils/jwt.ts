@@ -3,7 +3,7 @@ import { env } from '../config/env';
 
 export interface JwtPayload {
   userId: string;
-  phone: string;
+  phone: string; // empty string for Google-only users
 }
 
 export function signToken(payload: JwtPayload): string {

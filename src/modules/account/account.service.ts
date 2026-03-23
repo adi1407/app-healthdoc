@@ -42,7 +42,7 @@ export async function exportUserData(userId: string): Promise<ExportData> {
     exportedAt: new Date().toISOString(),
     profile: {
       id: user.id,
-      phone: user.phone,
+      phone: user.phone ?? '',
       name: user.name ?? undefined,
       email: user.email ?? undefined,
       gender: user.gender ?? undefined,

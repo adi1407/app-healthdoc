@@ -22,6 +22,10 @@ interface EnvConfig {
   S3_BUCKET_NAME: string;
   S3_AVATAR_PREFIX: string;
   S3_DOCUMENTS_PREFIX: string;
+  GOOGLE_CLIENT_ID: string;
+  FIREBASE_PROJECT_ID: string;
+  FIREBASE_CLIENT_EMAIL: string;
+  FIREBASE_PRIVATE_KEY: string;
 }
 
 function getEnvVar(key: string, defaultValue?: string): string {
@@ -73,6 +77,14 @@ export const env: EnvConfig = {
   S3_BUCKET_NAME: getEnvVar('S3_BUCKET_NAME', ''),
   S3_AVATAR_PREFIX: getEnvVar('S3_AVATAR_PREFIX', 'avatars'),
   S3_DOCUMENTS_PREFIX: getEnvVar('S3_DOCUMENTS_PREFIX', 'documents'),
+  GOOGLE_CLIENT_ID:
+    process.env.NODE_ENV === 'production' ? getEnvVar('GOOGLE_CLIENT_ID') : getEnvVar('GOOGLE_CLIENT_ID', ''),
+  FIREBASE_PROJECT_ID:
+    process.env.NODE_ENV === 'production' ? getEnvVar('FIREBASE_PROJECT_ID') : getEnvVar('FIREBASE_PROJECT_ID', ''),
+  FIREBASE_CLIENT_EMAIL:
+    process.env.NODE_ENV === 'production' ? getEnvVar('FIREBASE_CLIENT_EMAIL') : getEnvVar('FIREBASE_CLIENT_EMAIL', ''),
+  FIREBASE_PRIVATE_KEY:
+    process.env.NODE_ENV === 'production' ? getEnvVar('FIREBASE_PRIVATE_KEY') : getEnvVar('FIREBASE_PRIVATE_KEY', ''),
 };
 
 export const isProduction = env.NODE_ENV === 'production';

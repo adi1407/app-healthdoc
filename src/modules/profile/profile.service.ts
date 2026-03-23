@@ -7,10 +7,10 @@ export async function getProfile(userId: string) {
   if (!user) throw new NotFoundError('User not found');
   return {
     id: user.id,
-    phone: user.phone,
+    phone: user.phone ?? '',
     name: user.name ?? undefined,
     email: user.email ?? undefined,
-    avatarUrl: presignAvatarUrl(user.avatar_url) ?? undefined,
+    avatarUrl: presignAvatarUrl(user.avatar_url) ?? (user.avatar_url?.startsWith('http') ? user.avatar_url : undefined) ?? undefined,
     gender: user.gender ?? undefined,
     address: user.address ?? undefined,
   };
