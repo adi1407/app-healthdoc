@@ -16,6 +16,7 @@ function getS3Client(): S3 {
     region: env.AWS_REGION,
     accessKeyId: env.AWS_ACCESS_KEY_ID,
     secretAccessKey: env.AWS_SECRET_ACCESS_KEY,
+    signatureVersion: 'v4',
   });
 }
 
@@ -52,11 +53,10 @@ export function getPresignedPutUrlForDocument(userId: string, contentType: strin
   const s3 = getS3Client();
   const ext = getDocumentExtension(normalized);
   const objectKey = `${env.S3_DOCUMENTS_PREFIX}/${userId}/${crypto.randomUUID()}.${ext}`;
-  const uploadContentType = 'application/octet-stream';
   const uploadUrl = s3.getSignedUrl('putObject', {
     Bucket: env.S3_BUCKET_NAME,
     Key: objectKey,
-    ContentType: uploadContentType,
+    ContentType: normalized,
     Expires: PRESIGN_EXPIRY,
   });
   const fileUrl = `https://${env.S3_BUCKET_NAME}.s3.${env.AWS_REGION}.amazonaws.com/${objectKey}`;
@@ -77,11 +77,10 @@ export function getPresignedPutUrl(userId: string, contentType: string): Presign
   const s3 = getS3Client();
   const ext = getExtensionFromContentType(normalized);
   const objectKey = `${env.S3_AVATAR_PREFIX}/${userId}/${crypto.randomUUID()}.${ext}`;
-  const uploadContentType = 'application/octet-stream';
   const uploadUrl = s3.getSignedUrl('putObject', {
     Bucket: env.S3_BUCKET_NAME,
     Key: objectKey,
-    ContentType: uploadContentType,
+    ContentType: normalized,
     Expires: PRESIGN_EXPIRY,
   });
   const avatarUrl = `https://${env.S3_BUCKET_NAME}.s3.${env.AWS_REGION}.amazonaws.com/${objectKey}`;
