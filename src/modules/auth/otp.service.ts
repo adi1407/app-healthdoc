@@ -1,10 +1,11 @@
+import { pool } from '../../config/database';
 import { env, isDevelopment } from '../../config/env';
 
 const BASE_URL = (env.MESSAGE_CENTRAL_BASE_URL || '').replace(/\/$/, '');
 const CUSTOMER_ID = env.MESSAGE_CENTRAL_CUSTOMER_ID || '';
 const KEY = env.MESSAGE_CENTRAL_KEY || '';
 
-const VERIFICATION_TTL_MS = 10 * 60 * 1000; // 1.0 minutes
+const VERIFICATION_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
 const useMessageCentral = Boolean(BASE_URL && CUSTOMER_ID && KEY);
 
@@ -17,10 +18,8 @@ function getAuthToken(): string {
 interface VerificationEntry {
   verificationId: string;
   expiresAt: number;
-  otp?: string; // only in dev fallback
+  otp?: string;
 }
-
-const verificationStore = new Map<string, VerificationEntry>();
 
 function generateOtp(): string {
   return Math.floor(1000 + Math.random() * 9000).toString();
@@ -47,14 +46,65 @@ function toIndianMobile(phone: string): string {
   return digits.slice(-10);
 }
 
+async function savePending(storeKey: string, entry: VerificationEntry): Promise<void> {
+  const expiresAt = new Date(entry.expiresAt);
+  try {
+    await pool.query(
+      `INSERT INTO otp_pending (phone_key, verification_id, dev_otp, expires_at)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (phone_key) DO UPDATE SET
+         verification_id = EXCLUDED.verification_id,
+         dev_otp = EXCLUDED.dev_otp,
+         expires_at = EXCLUDED.expires_at`,
+      [storeKey, entry.verificationId, entry.otp ?? null, expiresAt]
+    );
+  } catch (err) {
+    const code = err && typeof err === 'object' && 'code' in err ? String((err as { code: string }).code) : '';
+    if (code === '42P01') {
+      throw new Error(
+        'otp_pending table missing. Run: npm run migrate (from backend folder). See migrations/008_otp_pending.sql'
+      );
+    }
+    throw err;
+  }
+}
+
+async function loadPending(storeKey: string): Promise<VerificationEntry | null> {
+  const result = await pool.query<{
+    verification_id: string;
+    dev_otp: string | null;
+    expires_at: Date;
+  }>(
+    `SELECT verification_id, dev_otp, expires_at FROM otp_pending WHERE phone_key = $1`,
+    [storeKey]
+  );
+  if (result.rows.length === 0) return null;
+  const row = result.rows[0];
+  const expiresAt = new Date(row.expires_at).getTime();
+  if (Date.now() > expiresAt) {
+    await pool.query(`DELETE FROM otp_pending WHERE phone_key = $1`, [storeKey]);
+    return null;
+  }
+  return {
+    verificationId: row.verification_id,
+    expiresAt,
+    otp: row.dev_otp ?? undefined,
+  };
+}
+
+async function deletePending(storeKey: string): Promise<void> {
+  await pool.query(`DELETE FROM otp_pending WHERE phone_key = $1`, [storeKey]);
+}
+
 /**
- * Sends OTP via Message Central VerifyNow, or in-memory OTP in dev when MC is not configured.
+ * Sends OTP via Message Central VerifyNow, or dev OTP when MC is not configured.
+ * Pending state is stored in PostgreSQL (survives ts-node-dev restarts).
  */
 export async function sendOtp(phone: string): Promise<void> {
   const storeKey = canonicalPhone(phone);
   if (isDevelopment && !useMessageCentral) {
     const otp = generateOtp();
-    verificationStore.set(storeKey, {
+    await savePending(storeKey, {
       verificationId: 'dev',
       expiresAt: Date.now() + VERIFICATION_TTL_MS,
       otp,
@@ -98,30 +148,26 @@ export async function sendOtp(phone: string): Promise<void> {
     throw new Error('Message Central send OTP response missing verificationId');
   }
 
-  verificationStore.set(storeKey, {
+  await savePending(storeKey, {
     verificationId,
     expiresAt: Date.now() + VERIFICATION_TTL_MS,
   });
 }
 
 /**
- * Verifies OTP via Message Central or dev in-memory store.
+ * Verifies OTP via Message Central or dev store (PostgreSQL).
  */
 export async function verifyOtp(phone: string, code: string): Promise<boolean> {
   const storeKey = canonicalPhone(phone);
-  const entry = verificationStore.get(storeKey);
+  const entry = await loadPending(storeKey);
   if (!entry) {
     if (isDevelopment) console.log(`[Verify] No store entry for phone=${phone} (key=${storeKey})`);
-    return false;
-  }
-  if (Date.now() > entry.expiresAt) {
-    verificationStore.delete(storeKey);
     return false;
   }
 
   if (entry.verificationId === 'dev' && entry.otp) {
     const match = entry.otp === code.trim();
-    verificationStore.delete(storeKey);
+    if (match) await deletePending(storeKey);
     return match;
   }
 
@@ -167,6 +213,6 @@ export async function verifyOtp(phone: string, code: string): Promise<boolean> {
     responseCode === 200 &&
     (msg === 'SUCCESS' || verificationStatus === 'VERIFICATION_COMPLETED');
 
-  if (success) verificationStore.delete(storeKey);
+  if (success) await deletePending(storeKey);
   return success;
 }

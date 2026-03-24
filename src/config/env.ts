@@ -30,10 +30,13 @@ interface EnvConfig {
 
 function getEnvVar(key: string, defaultValue?: string): string {
   const value = process.env[key];
-  if (!value && !defaultValue) {
-    throw new Error(`Missing required environment variable: ${key}`);
+  if (value !== undefined && value !== '') {
+    return value;
   }
-  return value || defaultValue!;
+  if (defaultValue !== undefined) {
+    return defaultValue;
+  }
+  throw new Error(`Missing required environment variable: ${key}`);
 }
 
 function getEnvNumber(key: string, defaultValue?: number): number {
